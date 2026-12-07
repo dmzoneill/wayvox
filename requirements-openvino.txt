@@ -4,6 +4,6 @@
 # installer default, passes word_timestamps=True to the constructor and
 # compiles a 447 token slot. Do not set MAX_PROMPT_LEN. The encoder
 # rejects that name. A rejected prompt fails over to regex and logs that.
-openvino>=2026.4.1
-openvino-tokenizers>=2026.4.1
-openvino-genai>=2026.4.1
+openvino>=2026.5.0
+openvino-tokenizers>=2026.5.0.0
+openvino-genai>=2026.5.0.0
