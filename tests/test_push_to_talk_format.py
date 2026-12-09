@@ -2,6 +2,7 @@
 
 import os
 from unittest.mock import AsyncMock, MagicMock, patch
+from urllib.parse import urlparse
 
 import pytest
 from ptt_support import (
@@ -243,12 +244,16 @@ class TestFormatDictation:
     def test_www_pattern(self):
         """Www pattern."""
         result = ptt.format_dictation("visit w w w dot google dot com")
-        assert "www.google.com" in result
+        parsed = urlparse(f"https://{result.split()[-1]}")
+        assert result == "Visit www.google.com"
+        assert parsed.hostname == "www.google.com"
 
     def test_www_pattern_case_insensitive(self):
         """Www pattern case insensitive."""
         result = ptt.format_dictation("go to W W W DOT example DOT org")
-        assert "www.example.org" in result
+        parsed = urlparse(f"https://{result.split()[-1]}")
+        assert result == "Go to www.example.org"
+        assert parsed.hostname == "www.example.org"
 
 
 class TestFormatDictationNumbers:
