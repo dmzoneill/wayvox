@@ -144,6 +144,11 @@ def server_url(path, config=None):
     return f"http://{host}:{port}{path}"
 
 
+def _log_safe(value):
+    """Return value as a string with CR/LF escaped so it cannot forge log lines."""
+    return str(value).replace("\r", "\\r").replace("\n", "\\n")
+
+
 def http_post(url, body):
     """POST JSON to the server and return the decoded body, or None."""
     data = json.dumps(body).encode()
@@ -161,7 +166,7 @@ def http_post(url, body):
         with opener.open(request, timeout=15) as response:
             return json.loads(response.read())
     except (OSError, ValueError, json.JSONDecodeError) as exc:
-        log.error("HTTP POST %s failed: %s", url, exc)
+        log.error("HTTP POST %s failed: %s", _log_safe(url), _log_safe(exc))
         return None
 
 
