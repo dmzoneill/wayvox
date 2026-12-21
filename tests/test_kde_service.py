@@ -167,6 +167,20 @@ class TestHttpPost:
             result = kde_svc.http_post("http://x", {})
         assert result is None
 
+    def test_escapes_crlf_in_error_log(self, caplog):
+        """CR/LF in URL and error text are escaped before logging."""
+        injected_url = "http://127.0.0.1:5000/test\r\nFAKE LOG LINE"
+        ctx, _opener = _patch_http_open(side_effect=OSError("bad\nline"))
+        with caplog.at_level("ERROR", logger="wayvox-kde"), ctx:
+            result = kde_svc.http_post(injected_url, {"text": "hi"})
+        assert result is None
+        assert len(caplog.records) == 1
+        msg = caplog.records[0].getMessage()
+        assert "\r" not in msg
+        assert "\n" not in msg
+        assert "\\r\\nFAKE LOG LINE" in msg
+        assert "bad\\nline" in msg
+
 
 class TestTypeText:
     """Checks that type_text shells out to ydotool and swallows failures."""
