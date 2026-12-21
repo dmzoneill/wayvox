@@ -121,7 +121,7 @@ const LanguageBuddyOverlay = GObject.registerClass(
 
     show(tones, originalText, onSelect, timeoutSec) {
       this.destroy_all_children();
-      this._cards = {};
+      this._cards = new Map();
       this._onSelect = onSelect;
 
       const headerBox = createBoxLayout({ x_expand: true });
@@ -186,7 +186,7 @@ const LanguageBuddyOverlay = GObject.registerClass(
       card.set_child(cardBox);
 
       const entry = { card, textLabel, text };
-      this._cards[tone] = entry;
+      this._cards.set(tone, entry);
 
       card.connect("clicked", () => {
         if (this._onSelect && entry.card.reactive) {
@@ -201,7 +201,7 @@ const LanguageBuddyOverlay = GObject.registerClass(
     }
 
     updateCard(tone, text) {
-      const entry = this._cards[tone];
+      const entry = this._cards.get(tone);
       if (!entry) return;
       entry.text = text;
       entry.textLabel.set_text(text);
@@ -250,7 +250,7 @@ const LanguageBuddyOverlay = GObject.registerClass(
       }
       this.visible = false;
       this.style = null;
-      this._cards = {};
+      this._cards = new Map();
       this._onSelect = null;
       this.destroy_all_children();
     }
@@ -853,7 +853,7 @@ const WayvoxIndicator = GObject.registerClass(
           const items = this._vadSection.menu._getMenuItems();
           for (const [i, mi] of items.entries()) {
             if (mi.label && i < vadOptions.length)
-              this._setOptionSelected(mi, vadOptions[i][1] === value);
+              this._setOptionSelected(mi, vadOptions.at(i)[1] === value);
           }
         });
         this._vadSection.menu.addMenuItem(item);
@@ -884,7 +884,7 @@ const WayvoxIndicator = GObject.registerClass(
           const items = this._streamIntervalSection.menu._getMenuItems();
           for (const [i, mi] of items.entries()) {
             if (mi.label && i < intervalOptions.length)
-              this._setOptionSelected(mi, intervalOptions[i][1] === value);
+              this._setOptionSelected(mi, intervalOptions.at(i)[1] === value);
           }
         });
         this._streamIntervalSection.menu.addMenuItem(item);
@@ -1032,7 +1032,7 @@ const WayvoxIndicator = GObject.registerClass(
       const items = section.menu._getMenuItems();
       for (const [i, item] of items.entries()) {
         if (item.label && i < LANGUAGES.length)
-          this._setOptionSelected(item, LANGUAGES[i][1] === selectedCode);
+          this._setOptionSelected(item, LANGUAGES.at(i)[1] === selectedCode);
       }
     }
 
@@ -1050,7 +1050,7 @@ const WayvoxIndicator = GObject.registerClass(
             if (menuItem.label && i < TRANSLATE_TARGETS.length)
               this._setOptionSelected(
                 menuItem,
-                TRANSLATE_TARGETS[i][1] === value,
+                TRANSLATE_TARGETS.at(i)[1] === value,
               );
           }
         });
@@ -1097,7 +1097,7 @@ const WayvoxIndicator = GObject.registerClass(
           const items = section.menu._getMenuItems();
           for (const [i, menuItem] of items.entries()) {
             if (menuItem.label)
-              this._setOptionSelected(menuItem, HOTKEYS[i] === key);
+              this._setOptionSelected(menuItem, HOTKEYS.at(i) === key);
           }
         });
         section.menu.addMenuItem(item);
@@ -1132,17 +1132,18 @@ const WayvoxIndicator = GObject.registerClass(
       const items = section.menu._getMenuItems();
       for (const [i, item] of items.entries()) {
         if (item.label)
-          this._setOptionSelected(item, HOTKEYS[i] === selectedKey);
+          this._setOptionSelected(item, HOTKEYS.at(i) === selectedKey);
       }
     }
 
     _formatHotkey(key) {
-      const labels = {
-        KEY_F23: "Copilot button (F23)",
-        KEY_VOICECOMMAND: "Voice Command",
-        KEY_ASSISTANT: "Assistant (AI key)",
-      };
-      if (labels[key]) return labels[key];
+      const labels = new Map([
+        ["KEY_F23", "Copilot button (F23)"],
+        ["KEY_VOICECOMMAND", "Voice Command"],
+        ["KEY_ASSISTANT", "Assistant (AI key)"],
+      ]);
+      const label = labels.get(key);
+      if (label) return label;
       return key
         .replace("KEY_", "")
         .replace(/([A-Z])([A-Z]+)/g, (_, first, rest) => {
