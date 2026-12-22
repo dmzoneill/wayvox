@@ -6,16 +6,19 @@ import Clutter from "gi://Clutter";
 
 export function createBoxLayout(params = {}) {
   const { vertical, ...common } = params;
-  const orientation = vertical === undefined
-    ? undefined
-    : vertical ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
+  const orientation =
+    vertical === undefined
+      ? undefined
+      : vertical
+        ? Clutter.Orientation.VERTICAL
+        : Clutter.Orientation.HORIZONTAL;
 
   try {
     return new St.BoxLayout({
       ...common,
       ...(orientation === undefined ? {} : { orientation }),
     });
-  } catch (e) {
+  } catch {
     return new St.BoxLayout({
       ...common,
       ...(vertical === undefined ? {} : { vertical }),
@@ -25,16 +28,19 @@ export function createBoxLayout(params = {}) {
 
 export function initBoxLayout(layout, params = {}) {
   const { vertical, ...common } = params;
-  const orientation = vertical === undefined
-    ? undefined
-    : vertical ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
+  const orientation =
+    vertical === undefined
+      ? undefined
+      : vertical
+        ? Clutter.Orientation.VERTICAL
+        : Clutter.Orientation.HORIZONTAL;
 
   try {
     St.BoxLayout.prototype._init.call(layout, {
       ...common,
       ...(orientation === undefined ? {} : { orientation }),
     });
-  } catch (e) {
+  } catch {
     St.BoxLayout.prototype._init.call(layout, {
       ...common,
       ...(vertical === undefined ? {} : { vertical }),
@@ -43,6 +49,19 @@ export function initBoxLayout(layout, params = {}) {
 }
 
 Gio._promisify(Gio.Subprocess.prototype, "communicate_utf8_async");
+
+function pathExists(path) {
+  return Gio.file_new_for_path(path).query_exists(null);
+}
+
+function isDirectory(path) {
+  return (
+    Gio.file_new_for_path(path).query_file_type(
+      Gio.FileQueryInfoFlags.NONE,
+      null,
+    ) === Gio.FileType.DIRECTORY
+  );
+}
 
 const LOG_PREFIX = "[wayvox]";
 
@@ -56,7 +75,7 @@ function getYdotoolSocket() {
     GLib.get_user_runtime_dir(),
     ".ydotool_socket",
   ]);
-  if (GLib.file_test(runtimeSocket, GLib.FileTest.EXISTS)) return runtimeSocket;
+  if (pathExists(runtimeSocket)) return runtimeSocket;
 
   return "/tmp/.ydotool_socket";
 }
@@ -311,13 +330,13 @@ export function listLocalModels() {
     }
   }
 
-  return models.sort();
+  return models.sort((a, b) => a.localeCompare(b));
 }
 
 export async function downloadModel(org, modelName, cancellable = null) {
   const dest = GLib.build_filenamev([getModelsDir(), modelName]);
 
-  const modelReady = GLib.file_test(dest, GLib.FileTest.IS_DIR);
+  const modelReady = isDirectory(dest);
   if (modelReady) {
     throw new Error(`Model ${modelName} already exists`);
   }
@@ -354,13 +373,13 @@ export function listLocalLlmModels() {
     }
   }
 
-  return models.sort();
+  return models.sort((a, b) => a.localeCompare(b));
 }
 
 export async function downloadLlmModel(org, modelName, cancellable = null) {
   const dest = GLib.build_filenamev([getLlmModelsDir(), modelName]);
 
-  const modelReady = GLib.file_test(dest, GLib.FileTest.IS_DIR);
+  const modelReady = isDirectory(dest);
   if (modelReady) {
     throw new Error(`LLM model ${modelName} already exists`);
   }
@@ -425,7 +444,11 @@ export async function restartService(serviceName) {
   return execCommand(["systemctl", "--user", "restart", serviceName]);
 }
 
-export async function writePttServiceOverride(envVars, pttArgs, extPath = null) {
+export async function writePttServiceOverride(
+  envVars,
+  pttArgs,
+  extPath = null,
+) {
   const overrideDir = GLib.build_filenamev([
     GLib.get_home_dir(),
     ".config",
@@ -449,10 +472,8 @@ export async function writePttServiceOverride(envVars, pttArgs, extPath = null) 
     content += `Environment="${key}=${value}"\n`;
   }
 
-  const srcDir = extPath
-    ? GLib.build_filenamev([extPath, ".."])
-    : null;
-  if (!srcDir || !GLib.file_test(srcDir, GLib.FileTest.IS_DIR)) {
+  const srcDir = extPath ? GLib.build_filenamev([extPath, ".."]) : null;
+  if (!srcDir || !isDirectory(srcDir)) {
     throw new Error("Wayvox project path unavailable to GNOME extension");
   }
   const python = GLib.find_program_in_path("python3");
@@ -543,7 +564,7 @@ export function openVocabEditor(extPath) {
     candidates.push(GLib.build_filenamev([extPath, "..", "vocab_editor.py"]));
 
   for (const path of candidates) {
-    if (!GLib.file_test(path, GLib.FileTest.EXISTS)) continue;
+    if (!pathExists(path)) continue;
     try {
       GLib.spawn_command_line_async("python3 " + GLib.shell_quote(path));
       return true;
@@ -566,7 +587,7 @@ export function openAbout(extPath, host, port) {
   const safePort = Number(port) || 5000;
 
   for (const path of candidates) {
-    if (!GLib.file_test(path, GLib.FileTest.EXISTS)) continue;
+    if (!pathExists(path)) continue;
     const cmd = [
       "python3",
       GLib.shell_quote(path),
