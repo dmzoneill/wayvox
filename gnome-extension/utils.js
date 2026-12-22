@@ -311,7 +311,7 @@ export function listLocalModels() {
     }
   }
 
-  return models.sort();
+  return models.sort((a, b) => a.localeCompare(b));
 }
 
 export async function downloadModel(org, modelName, cancellable = null) {
@@ -354,7 +354,7 @@ export function listLocalLlmModels() {
     }
   }
 
-  return models.sort();
+  return models.sort((a, b) => a.localeCompare(b));
 }
 
 export async function downloadLlmModel(org, modelName, cancellable = null) {
